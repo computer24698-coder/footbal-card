@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Football Card Manager</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI,sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#0f172a,#1e293b);
+    color:white;
+    min-height:100vh;
+    padding:30px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+    font-size:3rem;
+}
+
+.controls{
+    max-width:1200px;
+    margin:auto;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:12px;
+    margin-bottom:25px;
+}
+
+input,select{
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    background:#334155;
+    color:white;
+}
+
+button{
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    background:#00d084;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button:hover{
+    opacity:.9;
+}
+
+.top-bar{
+    max-width:1200px;
+    margin:auto;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+.cards{
+    max-width:1200px;
+    margin:auto;
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:20px;
+}
+
+.card{
+    border-radius:25px;
+    padding:18px;
+    position:relative;
+    overflow:hidden;
+    animation:show .4s ease;
+    color:black;
+}
+
+.gold{
+    background:linear-gradient(135deg,#ffe082,#ffb300);
+}
+
+.silver{
+    background:linear-gradient(135deg,#f5f5f5,#bdbdbd);
+}
+
+.icon{
+    background:linear-gradient(135deg,#ffffff,#d4af37);
+}
+
+.rating{
+    font-size:42px;
+    font-weight:bold;
+}
+
+.photo{
+    width:100%;
+    height:220px;
+    object-fit:cover;
+    border-radius:15px;
+    margin:10px 0;
+}
+
+.player{
+    font-size:22px;
+    font-weight:bold;
+}
+
+.team{
+    font-size:15px;
+    margin-top:5px;
+}
+
+.value{
+    margin-top:10px;
+    font-weight:bold;
+}
+
+.type{
+    display:inline-block;
+    margin-top:10px;
+    padding:5px 10px;
+    background:rgba(0,0,0,.15);
+    border-radius:20px;
+}
+
+.delete-btn{
+    margin-top:12px;
+    width:100%;
+    background:#ef4444;
+}
+
+.stats{
+    max-width:1200px;
+    margin:auto;
+    margin-bottom:20px;
+    text-align:center;
+    font-size:18px;
+}
+
+@keyframes show{
+    from{
+        opacity:0;
+        transform:translateY(20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>⚽ Ultimate Football Card Manager</h1>
+
+<div class="controls">
+    <input id="player" placeholder="Player Name">
+    <input id="team" placeholder="Team Name">
+    <input id="rating" type="number" placeholder="Rating">
+    <input id="value" placeholder="Market Value">
+    <input id="photo" placeholder="Player Image URL">
+
+    <select id="type">
+        <option value="gold">Gold Card</option>
+        <option value="silver">Silver Card</option>
+        <option value="icon">Icon Card</option>
+    </select>
+
+    <button onclick="addCard()">Add Card</button>
+</div>
+
+<div class="top-bar">
+    <input id="search" placeholder="Search Player..." onkeyup="renderCards()">
+
+    <button onclick="sortByRating()">Sort By Rating</button>
+
+    <button onclick="sortByValue()">Sort By Value</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="cards" id="cards"></div>
+
+<script>
+
+let cards = JSON.parse(localStorage.getItem("footballCards")) || [];
+
+function saveCards(){
+    localStorage.setItem("footballCards", JSON.stringify(cards));
+}
+
+function addCard(){
+
+    const player = document.getElementById("player").value;
+    const team = document.getElementById("team").value;
+    const rating = document.getElementById("rating").value;
+    const value = document.getElementById("value").value;
+    const photo = document.getElementById("photo").value;
+    const type = document.getElementById("type").value;
+
+    if(!player || !team){
+        alert("Please fill all required fields.");
+        return;
+    }
+
+    cards.push({
+        player,
+        team,
+        rating,
+        value,
+        photo,
+        type
+    });
+
+    saveCards();
+    renderCards();
+}
+
+function deleteCard(index){
+    cards.splice(index,1);
+    saveCards();
+    renderCards();
+}
+
+function sortByRating(){
+    cards.sort((a,b)=>b.rating-a.rating);
+    renderCards();
+}
+
+function sortByValue(){
+    cards.sort((a,b)=>
+        parseInt(b.value.replace(/\D/g,'')) -
+        parseInt(a.value.replace(/\D/g,''))
+    );
+    renderCards();
+}
+
+function renderCards(){
+
+    const search =
+    document.getElementById("search").value.toLowerCase();
+
+    const container =
+    document.getElementById("cards");
+
+    container.innerHTML = "";
+
+    let filtered =
+    cards.filter(card =>
+    card.player.toLowerCase().includes(search));
+
+    document.getElementById("stats").innerHTML =
+    `📦 Total Cards: ${filtered.length}`;
+
+    filtered.forEach((card,index)=>{
+
+        container.innerHTML += `
+        <div class="card ${card.type}">
+            <div class="rating">${card.rating}</div>
+
+            <img class="photo"
+            src="${card.photo || 'https://via.placeholder.com/300x220'}">
+
+            <div class="player">${card.player}</div>
+
+            <div class="team">${card.team}</div>
+
+            <div class="value">💰 ${card.value}</div>
+
+            <div class="type">${card.type.toUpperCase()}</div>
+
+            <button
+            class="delete-btn"
+            onclick="deleteCard(${index})">
+            Delete
+            </button>
+        </div>
+        `;
+    });
+}
+
+renderCards();
+
+</script>
+
+</body>
+</html>
